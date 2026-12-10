@@ -996,7 +996,8 @@ class FallbackRouteTest(unittest.TestCase):
         self.assertEqual({e["id"]: e["context_window"] for e in windows[-1]["model_registry"]}["backup-model"], 128000)
         [note] = self.notes()
         self.assertIn("fallback model, backup-model", note["text"])
-        self.assertEqual([s["kind"] for s in self.inbox() if s["surface"] == "health"][-1], "route")
+                self.assertEqual([s["kind"] for s in self.inbox() if s["surface"] == "health"][-1], "route")
+
                 def test_a_superscript_digit_in_the_fallback_window_is_ignored_not_a_failed_switch(self):
                                 # "²".isdigit() is True but int("²") raises, so a fallback window
                                 # written with a superscript digit failed the switch exactly when the
