@@ -204,6 +204,15 @@ class TriedBeforeTest(Tmp):
         self.day("2026-11-29", filed_json={"issues": [{"number": 690, "title": "Cap mention age"}]})
         got = cycle_gather.tried_before(self.state, "2026-11-30")
         self.assertEqual(got["cycle_issues"][0]["verdict"], "ungraded")
+            def test_a_scorecard_row_with_a_superscript_issue_is_skipped_not_a_crash(self):
+                        self.day("2026-11-29", filed_json={"issues": [{"number": 690, "title": "Cap mention age"}]},
+                                                  plan_json={"scorecard": [{"issue": "²", "verdict": "worked"},
+                                                                                                                     {"issue": 690, "verdict": "no-effect", "by": "a person",
+                                                                                                                                                                 "note": "merged, the metric did not move"}]})
+                        got = cycle_gather.tried_before(self.state, "2026-11-30")
+                        by = {i["issue"]: i for i in got["cycle_issues"]}
+                        self.assertEqual(sorted(by), [690])
+                        self.assertEqual(by[690]["verdict"], "no-effect")
 
     def test_a_filed_json_nested_too_deeply_is_skipped_not_a_crash(self):
         deep = "[" * 20000 + "]" * 20000
