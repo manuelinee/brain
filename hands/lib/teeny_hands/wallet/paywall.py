@@ -378,7 +378,7 @@ def read_body(headers: Mapping[str, str], rfile: Any) -> bytes:
     digits = value.lstrip("0") or "0"
     if len(digits) > len(str(MAX_BODY)):
         raise BodyRefused(413, f"the body is over {MAX_BODY} bytes")
-    length = int(value)
+    length = int(digits)
     if length > MAX_BODY:
         raise BodyRefused(413, f"the body is over {MAX_BODY} bytes")
     return rfile.read(length) if length else b""
