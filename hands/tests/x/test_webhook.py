@@ -10,8 +10,8 @@ import hmac
 import json
 import os
 import socket
-import time
 import threading
+import time
 from unittest import mock
 
 from .support import SECRETS, T0, Scratch, me
@@ -188,19 +188,19 @@ class ContentLengthTest(Scratch):
         self.servers: list = []
         real = webhook.ThreadingHTTPServer
 
-    def capturing(*args, **kwargs):
-        server = real(*args, **kwargs)
-        self.servers.append(server)
-        return server
+        def capturing(*args, **kwargs):
+            server = real(*args, **kwargs)
+            self.servers.append(server)
+            return server
 
-    patch = mock.patch.object(webhook, "ThreadingHTTPServer", capturing)
-    patch.start()
-    self.addCleanup(patch.stop)
-    self.port = closed_port()
-    threading.Thread(target=webhook.serve, args=("127.0.0.1", self.port), daemon=True).start()
-    deadline = time.monotonic() + 5
-    while not self.servers and time.monotonic() < deadline:
-        time.sleep(0.01)
+        patch = mock.patch.object(webhook, "ThreadingHTTPServer", capturing)
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.port = closed_port()
+        threading.Thread(target=webhook.serve, args=("127.0.0.1", self.port), daemon=True).start()
+        deadline = time.monotonic() + 5
+        while not self.servers and time.monotonic() < deadline:
+            time.sleep(0.01)
         self.assertTrue(self.servers, "the webhook did not start")
         self.addCleanup(self.servers[0].shutdown)
         self.addCleanup(self.servers[0].server_close)
@@ -215,10 +215,10 @@ class ContentLengthTest(Scratch):
                     chunk = sock.recv(4096)
                     if not chunk:
                         break
-                        out += chunk
+                    out += chunk
             except socket.timeout:
                 pass
-                return out
+            return out
 
     def test_a_content_length_that_is_not_a_number_is_a_400(self):
         for value in (b"\xc2\xb2", b"abc", b"-5"):
@@ -228,7 +228,7 @@ class ContentLengthTest(Scratch):
             self.assertIn(b"content-length is not a number", out)
 
     def test_a_request_without_a_content_length_still_answers(self):
-        out = self.raw(b"GET /webhooks/x?crc_token=abc HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n")
+        out = self.raw(b"GET /webhooks/x?crc_token=abc123 HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n")
         self.assertTrue(out.startswith(b"HTTP/1.0 200"), out)
         self.assertIn(b"response_token", out)
 
@@ -236,15 +236,15 @@ class ContentLengthTest(Scratch):
         body = json.dumps(event("post.reply.create", "613", "7", "@tinyterminal_ gm")).encode()
         # The server reads its secret from settings (support.SECRETS), not
     # from this file's SECRET, which is only the Receiver-level tests'.
-    sig = "sha256=" + base64.b64encode(
+        sig = "sha256=" + base64.b64encode(
             hmac.new(SECRETS["X_API_SECRET"].encode(), body, hashlib.sha256).digest()).decode()
-    out = self.raw(b"POST /webhooks/x HTTP/1.1\r\nHost: x\r\nContent-Length: " + str(len(body)).encode()
-                   + b"\r\nx-twitter-webhooks-signature: " + sig.encode()
-                   + b"\r\nConnection: close\r\n\r\n" + body)
-    self.assertTrue(out.startswith(b"HTTP/1.0 200"), out)
-    self.assertIn(b'"queued": 1', out)
-    
-    
+        out = self.raw(b"POST /webhooks/x HTTP/1.1\r\nHost: x\r\nContent-Length: " + str(len(body)).encode()
+                       + b"\r\nx-twitter-webhooks-signature: " + sig.encode()
+                       + b"\r\nConnection: close\r\n\r\n" + body)
+        self.assertTrue(out.startswith(b"HTTP/1.0 200"), out)
+        self.assertIn(b'"queued": 1', out)
+
+
 class ScreenedWhereTheCoreIsTest(Scratch):
     """The webhook runs in its own container, where the core (and so the
     safety judge) is out of reach. On 2026-11-11..13 every webhook mention the
