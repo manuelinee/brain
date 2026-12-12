@@ -246,7 +246,7 @@ class ContentLengthTest(Scratch):
     
     
     
-    class ScreenedWhereTheCoreIsTest(Scratch):
+class ScreenedWhereTheCoreIsTest(Scratch):
     """The webhook runs in its own container, where the core (and so the
     safety judge) is out of reach. On 2026-11-11..13 every webhook mention the
     judge was asked about was held as "the judge could not be reached", and
