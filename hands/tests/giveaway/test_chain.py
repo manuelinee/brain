@@ -433,7 +433,6 @@ class CloseTest(ChainCase):
         self.doubted(self.impl.close_distribution, self.close_plan())
         
 
-
 class VectorTest(unittest.TestCase):
     """The program's bytes, read the way distributor.ts reads them."""
 
