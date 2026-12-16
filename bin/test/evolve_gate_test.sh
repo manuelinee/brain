@@ -768,7 +768,7 @@ import sys
 sys.path.insert(0, sys.argv[1] + "/bin/lib")
 import evolve_gate
 proc = evolve_gate._run(
-    [sys.executable, "-c", "import sys; sys.stdout.buffer.write(b'bad \xe9 byte')"],
+    [sys.executable, "-c", "import sys; sys.stdout.buffer.write(b'bad \\xe9 byte')"],
     timeout=30)
 assert "bad" in proc.stdout and "byte" in proc.stdout, proc.stdout
 PYEOF
