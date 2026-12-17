@@ -661,7 +661,15 @@ refuses "a new hand whose shebang is behind a BOM is refused" checks
 
 branch
 cat >"$fx/brain/narrative/tool.eclass" <<'EOF'
-msg='x'
+msg="$1"
+echo "$msg"
+EOF
+commit
+passes "a clean changed .eclass script with no shebang passes"
+
+branch
+cat >"$fx/brain/narrative/tool.eclass" <<'EOF'
+msg="$1"
 echo $msg
 EOF
 commit
