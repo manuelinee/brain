@@ -8489,7 +8489,8 @@ def _patch_paths(cand: Mapping[str, Any]) -> list[str]:
     except (KeyError, OSError, UnicodeDecodeError):
         return []
     headers = re.findall(r"^diff --git .*$", patch, re.M)
-    plain = [m.group(1) for h in headers if (m := re.match(r"diff --git a/(\S+) b/\S+$", h))]
+    plain = [path for h in headers if (m := re.match(r"diff --git a/(\S+) b/(\S+)$", h))
+             for path in m.groups()]
     return sorted(set(plain) | ({UNREAD_PATH} if len(plain) < len(headers) else set()))
 
 
