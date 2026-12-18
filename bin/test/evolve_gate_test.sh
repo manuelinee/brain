@@ -675,11 +675,17 @@ refuses "a playbook naming a hand that does not exist is refused" doctor
 # was skipped by the shellcheck half of rule 8, error and all.
 branch
 cat >"$fx/brain/narrative/.bashrc" <<'EOF'
-msg='x'
-echo $msg
+for arg in $@; do echo "$arg"; done
 EOF
 commit
 refuses "a .bashrc script with a shellcheck error is refused" checks
+
+branch
+cat >"$fx/brain/narrative/.bash_profile" <<'EOF'
+for arg in $@; do echo "$arg"; done
+EOF
+commit
+refuses "a .bash_profile script with a shellcheck error is refused" checks
 
 branch
 put "brain/playbooks/a...b.md"
