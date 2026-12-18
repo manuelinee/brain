@@ -426,7 +426,7 @@ def _jobs(path: Path, default_tz: str, pinned: bool, brain: Path | None = None, 
     if unknown:
         raise PolicyError(f"{path}: unknown top-level keys: {', '.join(sorted(unknown))}")
     tz = doc.get("tz") or default_tz
-    jobs = doc.get("jobs") or {}
+    jobs = doc.get("jobs", {})
     if not isinstance(jobs, dict):
         raise PolicyError(f"{path}: jobs must be a table of jobs")
     out = []
