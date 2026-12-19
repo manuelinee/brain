@@ -260,7 +260,12 @@ def _refusals(src: eo.Sources, tree: Path, since: float, until: float, days: int
         text = (f"Your hands refused {n} {whose} by the rule `{rule}` in the last "
                 f"{days} days: each one something the words asked for that a hand would not do"
                 + (f". What the hand said: {reasons}" if reasons else "") + f". {where}.")
-        out.append(Finding(f"f:refusals:{subject}:{rule}", "refusals", subject, n, days, check, text, files,
+        # A beat verb and a playbook can share a word (`journal` is a verb; a
+        # playbook may be named for it), and a finding is its id: namespace the
+        # verb's, so the two are not one finding. Playbook ids keep their form:
+        # the archive already carries them.
+        finding_id = f"f:refusals:{subject}:{rule}" if by == "playbook" else f"f:refusals:verb:{subject}:{rule}"
+        out.append(Finding(finding_id, "refusals", subject, n, days, check, text, files,
                            rows[-MAX_EXAMPLES:], cause=BEAT_CAUSE if by == "verb" else None))
     return out
 
