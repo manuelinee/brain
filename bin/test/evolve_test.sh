@@ -281,6 +281,27 @@ assert "evolve" in brain and "evolve-credit" in brain and "evolve-watch" not in 
 assert "evolve" not in pinned and "evolve-credit" not in pinned and "evolve-watch" in pinned' "$repo/brain/cron.toml" "$repo/evals/cron.pinned.toml"
 check "and the schedule passes seed-cron --check" env -u TEENY_ROOT "$repo/bin/seed-cron" --check --file "$repo/brain/cron.toml"
 
+# --- reach: a mention carrying only an author id is no new account -----------------------------------
+# _drew keyed a mention by username-or-id and then read first contact by that
+# key, so a numeric id passed the handle check and counted as a new account
+# (and the same account with and without a username counted twice).
+check "an id-only mention drew, but nobody new; one account counts once" python3 - "$repo" <<'PYEOF'
+import sqlite3, sys
+sys.path[:0] = [sys.argv[1] + "/bin/lib", sys.argv[1] + "/hands/lib"]
+import evolve_reach as er
+conn = sqlite3.connect(":memory:")
+conn.row_factory = sqlite3.Row
+conn.executescript("CREATE TABLE x_mentions (author_id TEXT, author_username TEXT, created_at REAL,"
+                   " seen_at REAL, conversation_id TEXT);"
+                   "CREATE TABLE stimuli (surface TEXT, who TEXT, at REAL);"
+                   "CREATE TABLE x_posts (text TEXT, created_at REAL);")
+conn.executemany("INSERT INTO x_mentions VALUES (?, ?, ?, ?, 'p1')",
+                 [("12345", "", 110.0, 110.0), ("999", "newfriend", 120.0, 120.0), ("999", "", 130.0, 130.0)])
+item = er.Item("p1", "post", "take", 100.0, "")
+er._drew(conn, item, None, 1000.0)
+assert item.drew and item.new == 1, (item.drew, item.new)
+PYEOF
+
 if [ "$failures" -gt 0 ]; then
   printf '%d failure(s)\n' "$failures" >&2
   exit 1
