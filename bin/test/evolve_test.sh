@@ -269,6 +269,18 @@ check "the fourth rule of an exhausted kind is rejected" test "$(jq -r '.candida
 check "naming the lesson" grep -qF "lesson \`prompt-rule/learning\` is exhausted" <<<"$(jq -r '.candidates[0].reason' <<<"$out")"
 check "and never calls hands/gh" bash -c "! grep -q '^gh ' '$FAKE_CALLS'"
 
+# --- a routed family's want id never names two families ---------------------------------------------------
+check "want ids stay apart when families share the part the id can spell" python3 -c 'import re, sys
+sys.path.insert(0, sys.argv[1])
+import evolve_route as r
+long_a = "act_failed:" + "a" * 47 + "-first-playbook"
+long_b = "act_failed:" + "a" * 47 + "-second-playbook"
+assert r.want_id(long_a) != r.want_id(long_b), (r.want_id(long_a), r.want_id(long_b))
+assert r.want_id("act_failed:foo.bar") != r.want_id("act_failed:foo-bar")
+assert r.want_id("act_failed:moltbook-follow") == "w:f:act_failed:moltbook-follow"
+for family in (long_a, long_b, "act_failed:foo.bar"):
+    assert re.fullmatch(r"w:[a-z0-9:_-]{1,60}", r.want_id(family)), r.want_id(family)' "$repo/bin/lib"
+
 # --- the evolve jobs: evolve and its credit are Teeny's (brain/cron.toml), the watch pinned -------------------------------------------------------------------------------
 jobs="$(python3 "$repo/bin/lib/cron_policy.py" "$repo/brain/cron.toml" "$repo/evals/cron.pinned.toml")"
 check "evolve is scheduled after each dream, and detached" test "$(jq -r '.[] | select(.name == "teeny.evolve") | "\(.expr)|\(.tz)|\(.command)|\(.enabled)"' <<<"$jobs")" = "40 2,14 * * *|Asia/Kolkata|bin/evolve run --scheduled --detach|true"
