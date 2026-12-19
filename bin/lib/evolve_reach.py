@@ -214,21 +214,28 @@ def _drew(conn: sqlite3.Connection, item: Item, counted: sqlite3.Row | None, unt
     """Who answered the post (the authors of its conversation's mentions),
     which of them it was the first contact of, and whether anyone at all
     engaged (a reply, or a like, repost or quote X counted)."""
-    seen: dict[str, float | None] = {}
+    # Keyed by author id when the ledger has one, so the same account seen
+    # with and without a username is one account; the username (kept from
+    # any row that has it) is what first-contact and class are read by.
+    seen: dict[str, tuple[str, float | None]] = {}
     for m in _rows(conn, "SELECT author_id, author_username, created_at, seen_at FROM x_mentions WHERE conversation_id = ?",
                    (item.id,)):
         who = str(m["author_username"] or "").strip().lower()
-        key = who or str(m["author_id"] or "")
+        key = str(m["author_id"] or "") or who
         if not key:
             continue
         when = eo._epoch(m["created_at"]) or (float(m["seen_at"]) if isinstance(m["seen_at"], (int, float)) else None)
         if when is not None and when >= until:
             continue  # after the window: not what this window drew
-        if key not in seen or (when is not None and (seen[key] is None or when < seen[key])):
-            seen[key] = when
+        name, first = seen.get(key, ("", None))
+        if first is None or (when is not None and when < first):
+            first = when
+        seen[key] = (who or name, first)
     item.drew = bool(seen) or bool(counted is not None and any((counted[k] or 0) > 0
                                                                 for k in ("likes", "replies", "reposts", "quotes")))
-    for who, when in seen.items():
+    for who, when in seen.values():
+        if not who:
+            continue  # an id alone is no handle: first contact cannot be told, so it drew, but nobody new
         first = _first_contact(conn, who, when)
         if first is None or first < item.at:
             continue  # it had reached Teeny before this post: the usual circle
