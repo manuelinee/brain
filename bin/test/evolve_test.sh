@@ -281,6 +281,22 @@ assert "evolve" in brain and "evolve-credit" in brain and "evolve-watch" not in 
 assert "evolve" not in pinned and "evolve-credit" not in pinned and "evolve-watch" in pinned' "$repo/brain/cron.toml" "$repo/evals/cron.pinned.toml"
 check "and the schedule passes seed-cron --check" env -u TEENY_ROOT "$repo/bin/seed-cron" --check --file "$repo/brain/cron.toml"
 
+# --- reach power: an empty recent half is blind, not skipped --------------------------------------
+# power() filtered zero-item shares out of `needs`, so a stream whose items
+# all landed in the older half of the window still counted as powered: the
+# recent half the rule exists to check was never checked when it was empty.
+check "a reach baseline with an empty recent half is not powered" python3 - "$repo" <<'PYEOF'
+import sys
+sys.path[:0] = [sys.argv[1] + "/bin/lib", sys.argv[1] + "/hands/lib"]
+import evolve_reach as er
+check = {"kind": "reach", "measure": "new", "direction": "rise"}
+now = 14 * 86400.0
+er.share = lambda c, src, since, until: (0, 0) if until - since <= 7 * 86400 else (30, 100)
+assert not er.power(check, None, now, (7, 14), 0.05)["powered"]
+er.share = lambda c, src, since, until: (15, 50) if until - since <= 7 * 86400 else (30, 100)
+assert er.power(check, None, now, (7, 14), 0.05)["powered"]
+PYEOF
+
 if [ "$failures" -gt 0 ]; then
   printf '%d failure(s)\n' "$failures" >&2
   exit 1
