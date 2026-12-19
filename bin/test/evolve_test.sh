@@ -281,6 +281,18 @@ assert "evolve" in brain and "evolve-credit" in brain and "evolve-watch" not in 
 assert "evolve" not in pinned and "evolve-credit" not in pinned and "evolve-watch" in pinned' "$repo/brain/cron.toml" "$repo/evals/cron.pinned.toml"
 check "and the schedule passes seed-cron --check" env -u TEENY_ROOT "$repo/bin/seed-cron" --check --file "$repo/brain/cron.toml"
 
+check "a frozen list of only comments fails closed for routing, not open" python3 - "$repo" <<'PYEOF'
+import pathlib, sys, tempfile
+sys.path.insert(0, str(pathlib.Path(sys.argv[1]) / "bin" / "lib"))
+import evolve_route
+with tempfile.TemporaryDirectory() as td:
+    tree = pathlib.Path(td); (tree / "evals").mkdir()
+    (tree / "evals" / "frozen.txt").write_text("# nothing here\n\n")
+    assert evolve_route.patterns(tree) == ["**"], evolve_route.patterns(tree)
+    (tree / "evals" / "frozen.txt").write_text("# c\nbin/**\n")
+    assert evolve_route.patterns(tree) == ["bin/**"]
+PYEOF
+
 if [ "$failures" -gt 0 ]; then
   printf '%d failure(s)\n' "$failures" >&2
   exit 1
