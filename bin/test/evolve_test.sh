@@ -281,6 +281,26 @@ assert "evolve" in brain and "evolve-credit" in brain and "evolve-watch" not in 
 assert "evolve" not in pinned and "evolve-credit" not in pinned and "evolve-watch" in pinned' "$repo/brain/cron.toml" "$repo/evals/cron.pinned.toml"
 check "and the schedule passes seed-cron --check" env -u TEENY_ROOT "$repo/bin/seed-cron" --check --file "$repo/brain/cron.toml"
 
+# --- a refusal finding's id names its sender ---------------------------------------------------
+# A beat verb and a playbook can share a word (`journal`); their refusal
+# findings are different findings (different checks), so their ids differ,
+# and the playbook's keeps the form the archive already carries.
+check "a verb's refusal finding is not the playbook's of the same word" python3 - "$repo" <<'PYEOF'
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(sys.argv[1]) / "bin" / "lib"))
+import evolve_findings as ef
+refused = {"status": "refused", "result": {"rule": "duplicate", "refused": "already said"}}
+ef._books = lambda src, tree: ["journal"]
+ef._runs = lambda src, book, since, until: [{"at": 1, "actions": [refused]}]
+ef._beats = lambda src, since, until: [{"at": 1, "results": [{"do": "journal", **refused}]}]
+ef.eo.count = lambda check, src, since, until: 1
+found = ef._refusals(None, Path("."), 0, 2, 1)
+ids = sorted(f.id for f in found)
+assert ids == ["f:refusals:journal:duplicate", "f:refusals:verb:journal:duplicate"], ids
+assert len({f.hash for f in found}) == 2
+PYEOF
+
 if [ "$failures" -gt 0 ]; then
   printf '%d failure(s)\n' "$failures" >&2
   exit 1
