@@ -281,6 +281,15 @@ assert "evolve" in brain and "evolve-credit" in brain and "evolve-watch" not in 
 assert "evolve" not in pinned and "evolve-credit" not in pinned and "evolve-watch" in pinned' "$repo/brain/cron.toml" "$repo/evals/cron.pinned.toml"
 check "and the schedule passes seed-cron --check" env -u TEENY_ROOT "$repo/bin/seed-cron" --check --file "$repo/brain/cron.toml"
 
+check "scrub takes a hyphenated or dotted handle out whole" python3 - "$repo" <<'PYEOF'
+import pathlib, sys
+sys.path.insert(0, str(pathlib.Path(sys.argv[1]) / "bin" / "lib"))
+import evolve_findings as ef
+assert ef.scrub("refused @foo-bar ok") == "refused […] ok", ef.scrub("refused @foo-bar ok")
+assert ef.scrub("refused @foo.bar.baz ok") == "refused […] ok"
+assert ef.scrub("refused @foo. ok") == "refused […]. ok"
+PYEOF
+
 if [ "$failures" -gt 0 ]; then
   printf '%d failure(s)\n' "$failures" >&2
   exit 1
