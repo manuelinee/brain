@@ -559,6 +559,16 @@ def rule_size(changes: list[Change]) -> tuple[Refusal | None, int, int]:
     return None, total, soul
 
 
+def _archive_filter(member: tarfile.TarInfo, dest: str) -> tarfile.TarInfo | None:
+    """The data filter, except that a link to an absolute path is left out
+    of the copy instead of raising: a candidate holding one is already
+    refused by the escape rule, and the gate must still print that refusal
+    as JSON rather than die extracting HEAD's archive."""
+    if (member.issym() or member.islnk()) and os.path.isabs(member.linkname):
+        return None
+    return tarfile.data_filter(member, dest)
+
+
 def make_copy(root: Path, head: str | None, scratch: Path) -> Path:
     """A throwaway copy of the candidate (never the candidate checkout).
     HEAD's tree when HEAD is given, else the working tree (tracked and
@@ -570,7 +580,7 @@ def make_copy(root: Path, head: str | None, scratch: Path) -> Path:
         copy.mkdir(parents=True)
         with tarfile.open(fileobj=BytesIO(archive)) as tf:
             try:
-                tf.extractall(copy, filter="data")
+                tf.extractall(copy, filter=_archive_filter)
             except TypeError:  # Python < 3.11.4 has no filter=; the archive is our own repo's
                 tf.extractall(copy)
     else:
