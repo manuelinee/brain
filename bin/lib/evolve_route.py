@@ -68,6 +68,7 @@ Frozen with bin/: a candidate cannot change what is routed or where.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import re
@@ -382,8 +383,16 @@ def patterns(tree: Path) -> list[str]:
 
 def want_id(family: str) -> str:
     """A routed family's want id: `w:f:` and the family (a-z 0-9 : _ -, at
-    most 60 after `w:`)."""
-    return (WANT_PREFIX + re.sub(r"[^a-z0-9:_-]", "-", family.lower()))[:62]
+    most 60 after `w:`). A family the id cannot spell whole — one longer
+    than the cap, or carrying a character the id folds to `-` (a playbook
+    name may hold a dot: `foo.bar` is not `foo-bar`) — keeps a short hash
+    of the whole family instead of its tail, so two families that share
+    the spelled part never share a want."""
+    slug = re.sub(r"[^a-z0-9:_-]", "-", family.lower())
+    if slug == family and len(WANT_PREFIX + slug) <= 62:
+        return WANT_PREFIX + slug
+    digest = hashlib.sha256(family.encode("utf-8")).hexdigest()[:8]
+    return (WANT_PREFIX + slug)[:53] + "-" + digest
 
 
 def _tried_lines(tried: list[Json], spans: Iterable[int]) -> list[str]:
