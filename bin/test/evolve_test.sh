@@ -281,6 +281,25 @@ assert "evolve" in brain and "evolve-credit" in brain and "evolve-watch" not in 
 assert "evolve" not in pinned and "evolve-credit" not in pinned and "evolve-watch" in pinned' "$repo/brain/cron.toml" "$repo/evals/cron.pinned.toml"
 check "and the schedule passes seed-cron --check" env -u TEENY_ROOT "$repo/bin/seed-cron" --check --file "$repo/brain/cron.toml"
 
+check "an optional check field left empty is omitted, not sent back" python3 - "$repo" <<'PYEOF'
+import pathlib, sys
+sys.path.insert(0, str(pathlib.Path(sys.argv[1]) / "bin" / "lib"))
+import evolve_outcomes as eo
+tree = pathlib.Path(sys.argv[1])
+base = {"kind": "outbound", "surface": "x", "direction": "fall"}
+assert eo.validate({**base, "kind_of": ""}, tree) == eo.validate(base, tree)
+assert eo.validate({**base, "contains": " "}, tree) == eo.validate(base, tree)
+assert eo.validate({**base, "contains": []}, tree) == eo.validate(base, tree)
+holds = {"kind": "guard_holds", "direction": "fall"}
+assert eo.validate({**holds, "hold_direction": ""}, tree) == eo.validate(holds, tree)
+try:
+    eo.validate({**base, "surface": ""}, tree)
+except eo.BadCheck:
+    pass
+else:
+    raise AssertionError("a required field left empty is still sent back")
+PYEOF
+
 if [ "$failures" -gt 0 ]; then
   printf '%d failure(s)\n' "$failures" >&2
   exit 1
