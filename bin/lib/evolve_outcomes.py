@@ -242,9 +242,15 @@ def validate(check: Any, tree: Path, dropped: list[str] | None = None) -> Json:
         if required and check.get(name) in (None, ""):
             raise BadCheck(f"a {kind} check needs `{name}`")
     out: Json = {"kind": kind}
-    for name in fields:
+    for name, required in fields.items():
         value = check.get(name)
         if value is None:
+            continue
+        # An optional field left empty names nothing to narrow by, the same
+        # as omitting it (or null, above): normalise it away, not send the
+        # candidate back for a kind_of, playbook or contains of "".
+        if not required and ((isinstance(value, str) and not value.strip())
+                             or (name == "contains" and value == [])):
             continue
         if name == "contains":
             out[name] = _literals(value)
