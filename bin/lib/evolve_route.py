@@ -372,9 +372,12 @@ def names_fence(text: str) -> bool:
 
 def patterns(tree: Path) -> list[str]:
     try:
-        return frozen.parse_patterns((tree / "evals" / "frozen.txt").read_text(encoding="utf-8"))
+        parsed = frozen.parse_patterns((tree / "evals" / "frozen.txt").read_text(encoding="utf-8"))
     except OSError:
         return ["**"]  # no list: everything is frozen, so nothing goes to the mind by mistake
+    # A list of only comments and blanks names nothing frozen, which is no
+    # list at all: fail closed the same way, not wave every path to the mind.
+    return parsed or ["**"]
 
 
 # --- the briefs -------------------------------------------------------------------------------------------
