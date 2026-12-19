@@ -406,7 +406,7 @@ def power(check: Mapping[str, Any], src: eo.Sources, now: float, spans: Iterable
         if got is None:
             return {"days": days, "powered": False, "why": "the ledger it counts cannot be read now"}
         shares.append((days, got))
-        needs = [(need(*s, check["direction"], p), s) for d, s in shares if 2 * d >= days and s[1]]
+        needs = [(need(*s, check["direction"], p), s) for d, s in shares if 2 * d >= days]
         # A recent half with nothing left to move holds every longer span back with it.
         blind = next(((None, s) for n, s in needs if n is None), None)
         needed, hardest = blind or max(((n, s) for n, s in needs if n is not None), default=(None, got))
